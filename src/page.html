@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOBI to EPUB Converter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  work tool, calm and exact: people hand it their books
+   IDEA   a bookbinder's bench: a Kindle file comes in one binding and leaves in another
+   PICTURE the bench itself: a wide drop table with a drawn closed .mobi volume turning into an open .epub; converted books stack below as bound volumes with their covers
+   COLOUR white paper, black ink, printer's-red rubric for marks and the one action; night: near-black ground, warm white ink, brighter red
+   TYPE   Literata (a face made for e-reading) for titles and book names + Inter for interface text
+   LAYOUT laptop: title and lede, full-width bench (drawing left, words and button right), results list, two fact columns; phone: stacked, drawing above the button */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--ink:light-dark(#161514,#f1ede6);--mut:light-dark(#5d5954,#aaa49b);--line:light-dark(#e4e1dc,#2d2b28);--panel:light-dark(#f5f3f0,#1b1a18);--paper:light-dark(#fffdf8,#e9e4da);--red:light-dark(#c8321b,#ff6a4d);--onred:light-dark(#ffffff,#1a0906);--warn:light-dark(#8a5a00,#f0c060)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+header.band{padding-bottom:12px}
+h1{font:700 clamp(34px,5vw,48px)/1.05 Literata,Georgia,serif;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+.lede{margin:0;max-width:62ch;color:var(--mut);font-size:17px}
+main.band{padding-top:20px}
+.bench{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center;gap:clamp(16px,4vw,48px);background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:clamp(20px,3.5vw,40px);transition:border-color .15s,background .15s}
+.bench.over{border-color:var(--red);border-style:dashed;background:color-mix(in srgb,var(--red) 6%,var(--panel))}
+.pic{width:100%;height:auto;max-height:220px;display:block}
+.bench h2{font:600 24px/1.2 Literata,Georgia,serif;margin:0 0 6px;letter-spacing:-.01em}
+.bench p{margin:0 0 18px;color:var(--mut)}
+.types{white-space:nowrap}
+.btn{font:600 16px/1 Inter,system-ui,sans-serif;min-height:46px;padding:0 20px;border-radius:10px;border:1.5px solid var(--red);background:var(--red);color:var(--onred);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--ink);filter:none}
+.btn:focus-visible,.opt input:focus-visible{outline:3px solid color-mix(in srgb,var(--red) 55%,transparent);outline-offset:2px}
+.btn[disabled]{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;align-items:center;margin:16px 2px 8px;font-size:15px;color:var(--mut)}
+.opt{display:flex;gap:10px;align-items:center;cursor:pointer;color:var(--ink)}
+.opt input{width:20px;height:20px;accent-color:var(--red);margin:0}
+.lock{display:inline-flex;gap:8px;align-items:center}
+.listhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:28px 0 4px;flex-wrap:wrap}
+.listhead h3{font:600 15px/1.3 Inter,system-ui,sans-serif;margin:0;color:var(--mut)}
+#list{list-style:none;margin:0;padding:0}
+.book{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:18px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+.book:first-child{border-top:1px solid var(--line)}
+.cov{width:64px;height:92px;border-radius:3px 6px 6px 3px;overflow:hidden;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 26px Literata,Georgia,serif;box-shadow:inset 6px 0 0 rgba(0,0,0,.25),0 2px 0 var(--line)}
+.cov img{width:100%;height:100%;object-fit:cover;display:block}
+.book h4{font:600 19px/1.25 Literata,Georgia,serif;margin:0;overflow-wrap:anywhere}
+.by{margin:2px 0 6px;color:var(--mut)}
+.facts-line{margin:0;font-size:14px;color:var(--mut)}
+.facts-line b{font-weight:500;color:var(--ink)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--ink);color:var(--bg);margin-left:8px;vertical-align:3px}
+.notes{margin:8px 0 0;padding:0;list-style:none;font-size:14px;color:var(--warn)}
+.notes li::before{content:"Note: ";font-weight:600}
+.err{margin:6px 0 0;color:var(--red);font-weight:500}
+.act{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.size{font-size:13px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.busy{height:4px;width:160px;border-radius:4px;background:var(--line);overflow:hidden;position:relative}
+.busy::after{content:"";position:absolute;inset:0;width:40%;background:var(--red);border-radius:4px;animation:slide 1s ease-in-out infinite alternate}
+@keyframes slide{to{transform:translateX(150%)}}
+@media (prefers-reduced-motion:reduce){.busy::after{animation:none;width:100%;opacity:.5}}
+.msg{min-height:1.5em;margin:10px 2px 0;font-size:14px;color:var(--mut)}
+.facts{border-top:1px solid var(--line);margin-top:8px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,56px)}
+.cols h3{font:600 20px/1.25 Literata,Georgia,serif;margin:0 0 10px}
+.cols ul{margin:0;padding-left:1.1em}
+.cols li{margin:0 0 8px}
+.cols li::marker{color:var(--red)}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ink)}
+@media (max-width:720px){.bench{grid-template-columns:minmax(0,1fr)}.pic{max-height:150px;max-width:340px;margin:0 auto}.cols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.book{grid-template-columns:52px minmax(0,1fr)}.cov{width:52px;height:76px;font-size:22px}.act{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}.bench .btn{width:100%;justify-content:center}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>MOBI to EPUB</h1>
+  <p class="lede">Turns Kindle .mobi, .azw3, .azw and .prc books into EPUB by unpacking what is already inside them: the book's own text, markup, styles, images, fonts, links, contents and cover. Nothing is retyped or re-rendered.</p>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <section class="bench" id="drop" aria-label="Add books">
+    <svg class="pic" viewBox="0 0 330 186" role="img" aria-label="A closed .mobi book becoming an open .epub book">
+      <ellipse cx="86" cy="150" rx="64" ry="7" fill="var(--line)"/>
+      <ellipse cx="250" cy="150" rx="80" ry="7" fill="var(--line)"/>
+      <g transform="translate(40 30)">
+        <rect x="8" y="5" width="86" height="110" rx="3" fill="var(--paper)" stroke="var(--line)"/>
+        <path d="M14 112h78M14 108h78" stroke="var(--line)" stroke-width="1.5"/>
+        <rect x="0" y="0" width="86" height="112" rx="4" fill="var(--ink)"/>
+        <rect x="0" y="0" width="11" height="112" rx="3" fill="#000" opacity=".28"/>
+        <path d="M84 4v104" stroke="var(--bg)" stroke-opacity=".18" stroke-width="2"/>
+        <path d="M60 0v40l7-7 7 7V0z" fill="var(--red)"/>
+        <rect x="20" y="58" width="56" height="1.5" fill="var(--bg)" opacity=".35"/>
+        <text x="48" y="80" text-anchor="middle" fill="var(--bg)" font-family="Literata,Georgia,serif" font-size="17" font-weight="700">.mobi</text>
+      </g>
+      <g stroke="var(--red)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M144 86h28"/><path d="M164 75l12 11-12 11"/>
+      </g>
+      <g transform="translate(186 30)">
+        <path d="M64 12C44 2 16 0 -4 6V104C16 98 44 100 64 110Z" fill="var(--ink)"/>
+        <path d="M64 12C84 2 112 0 132 6V104C112 98 84 100 64 110Z" fill="var(--ink)"/>
+        <path d="M64 8C46 -1 20 -3 2 2V96C20 91 46 93 64 102Z" fill="var(--paper)" stroke="var(--line)"/>
+        <path d="M64 8C82 -1 108 -3 126 2V96C108 91 82 93 64 102Z" fill="var(--paper)" stroke="var(--line)"/>
+        <path d="M64 8V102" stroke="var(--line)" stroke-width="1.5"/>
+        <g stroke="var(--mut)" stroke-opacity=".5" stroke-width="2" stroke-linecap="round" fill="none">
+          <path d="M14 26c14-3 30-2 40 2M14 38c14-3 30-2 40 2M14 50c14-3 30-2 40 2M14 62c12-3 22-2 30 1"/>
+          <path d="M74 28c10-4 26-5 40-2M74 40c10-4 26-5 40-2M74 52c10-4 26-5 40-2M74 64c10-4 26-5 40-2M74 76c8-3 16-4 26-3"/>
+        </g>
+        <path d="M14 13h22" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <text x="250" y="178" text-anchor="middle" fill="var(--ink)" font-family="Literata,Georgia,serif" font-size="17" font-weight="700">.epub</text>
+    </svg>
+    <div>
+      <h2>Drop Kindle books here</h2>
+      <p>Accepts <span class="types">.mobi</span>, <span class="types">.azw3</span>, <span class="types">.azw</span>, <span class="types">.prc</span> and <span class="types">.pdb</span>, several at once.</p>
+      <button class="btn" id="pick" type="button">Choose files</button>
+      <input type="file" id="file" multiple accept=".mobi,.azw3,.azw,.prc,.pdb,.kf8,application/x-mobipocket-ebook" hidden>
+    </div>
+  </section>
+  <div class="row">
+    <label class="opt"><input type="checkbox" id="legacy"> For dual-format files, use the older MOBI 6 version</label>
+    <span class="lock"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><rect x="1" y="7" width="12" height="8" rx="2" fill="currentColor"/><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Runs in this page. Files are never uploaded.</span>
+  </div>
+  <div class="listhead"><h3 id="count">Converted books</h3><button class="btn ghost" id="all" type="button" hidden>Download all (.zip)</button></div>
+  <ol id="list" aria-live="polite"></ol>
+  <p class="msg" id="msg" role="status"></p>
+</div></main>
+
+<section class="band facts"><div class="wrap cols">
+  <div>
+    <h3>What carries over</h3>
+    <ul>
+      <li>KF8 / AZW3 books are rebuilt into their original XHTML files, with their own stylesheets, SVG and embedded fonts (scrambled fonts are unscrambled).</li>
+      <li>Older MOBI 6 books are split into chapters at their page breaks. Their legacy layout attributes become the equivalent CSS, so pages look the same.</li>
+      <li>Images, internal links, footnotes, the table of contents (EPUB 3 nav plus EPUB 2 NCX), cover, title, author, publisher, language, ISBN and description.</li>
+      <li>Text is decoded from PalmDOC, HUFF/CDIC or uncompressed records exactly as stored, in UTF-8 or Windows-1252.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>What it cannot open</h3>
+    <ul>
+      <li>DRM-protected books. Most books bought from the Kindle store are encrypted; the tool says so and stops.</li>
+      <li>KFX and Topaz files (other Kindle formats) and Print Replica (.azw4, a PDF inside a Kindle file).</li>
+      <li>Very large books are fine but may take a few seconds; the page stays on your device the whole time.</li>
+    </ul>
+  </div>
+</div></section>
+<footer class="band"><div class="wrap">The book listed at first load is a small built-in sample, converted live so you can see the result. Free and open source: <a href="https://github.com/yujingliu923/mobi-to-epub">source code on GitHub</a> (GPL-3.0).</div></footer>
+
+<script>
+/*__CORE__*/
+</script>
+<script>
+{
+const SAMPLE_B64 = '__SAMPLE_B64__';
+const $ = s => document.querySelector(s);
+const list = $('#list'), drop = $('#drop'), input = $('#file'), legacy = $('#legacy'), msg = $('#msg'), all = $('#all'), count = $('#count');
+const done = []; // {name, blob, li}
+let downloads = null;
+// Inside Claude, saving goes through its downloads capability; anywhere else a normal download link is used.
+const dlReady = (window.claude && window.claude.use ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : Promise.resolve(null)).then(d => (downloads = d));
+try { legacy.checked = localStorage.getItem('m2e-legacy') === '1'; } catch (e) {}
+legacy.addEventListener('change', () => { try { localStorage.setItem('m2e-legacy', legacy.checked ? '1' : '0'); } catch (e) {} });
+
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const kb = n => (n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+const epubName = name => (name.replace(/\.[^.]+$/, '') || 'book').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 200) + '.epub';
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+async function save(filename, blob) {
+  await Promise.race([dlReady, new Promise(r => setTimeout(r, 1500))]);
+  if (downloads) {
+    try { await downloads.save({ filename, data: blob }); msg.textContent = `Saved ${filename}.`; return; }
+    catch (e) {
+      const c = e && e.code;
+      if (c === 'declined') { msg.textContent = 'Save cancelled.'; return; }
+      if (c === 'rate_limited') { msg.textContent = 'A save prompt is already open. Finish it, then try again.'; return; }
+      if (c === 'host_unavailable') { msg.textContent = 'This app cannot save files. Open the page in a browser or on a computer to save the EPUB.'; return; }
+      if (c === 'too_large') { msg.textContent = 'This file is too large to save from here.'; return; }
+      if (c === 'extension_not_enabled' || c === 'rejected_extension') { msg.textContent = 'Saving this file type is switched off in this view.'; return; }
+      if (c === 'bad_request') { msg.textContent = 'Could not save: ' + (e.message || 'bad request'); return; }
+    }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  if (window.top !== window) msg.textContent = 'If nothing downloaded, open this page in its own browser tab and try again.';
+}
+
+function card(fileName, sample) {
+  const li = el('li', 'book');
+  const cov = el('div', 'cov', '·');
+  const meta = el('div', 'meta');
+  const h = el('h4', null, fileName);
+  if (sample) h.appendChild(el('span', 'tag', 'Sample'));
+  const by = el('p', 'by', 'Converting…');
+  meta.append(h, by);
+  const act = el('div', 'act'); act.appendChild(el('div', 'busy'));
+  li.append(cov, meta, act);
+  return { li, cov, meta, h, by, act };
+}
+
+function showResult(c, r, fileName, sample) {
+  const t = r.meta.title || fileName;
+  c.h.textContent = t; if (sample) c.h.appendChild(el('span', 'tag', 'Sample'));
+  c.by.textContent = r.meta.creators.length ? r.meta.creators.join(', ') : 'Unknown author';
+  c.cov.textContent = '';
+  if (r.cover) { const img = el('img'); img.alt = ''; img.src = URL.createObjectURL(new Blob([r.cover.data], { type: r.cover.mediaType })); c.cov.appendChild(img); }
+  else c.cov.textContent = (t.trim()[0] || '?').toUpperCase();
+  const i = r.info, f1 = el('p', 'facts-line'), f2 = el('p', 'facts-line');
+  f1.append(el('b', null, i.format), ` · ${i.compression === 'none' ? 'uncompressed' : i.compression + ' text'} · ${i.encoding} · from ${fileName}`);
+  f2.textContent = [plural(i.files, 'file'), plural(i.images, 'image'), i.fonts ? plural(i.fonts, 'font') : '', `${plural(i.tocEntries, 'contents entry').replace('entrys', 'entries')}${i.tocFromBook ? '' : ' (built from headings)'}`].filter(Boolean).join(' · ');
+  c.meta.append(f1, f2);
+  if (r.warnings.length) { const ul = el('ul', 'notes'); for (const w of r.warnings) ul.appendChild(el('li', null, w)); c.meta.appendChild(ul); }
+  const blob = new Blob([r.epub], { type: 'application/epub+zip' });
+  const name = epubName(fileName);
+  c.act.textContent = '';
+  const b = el('button', 'btn', 'Download EPUB'); b.type = 'button';
+  b.addEventListener('click', () => save(name, blob));
+  c.act.append(b, el('span', 'size', `${name.length > 34 ? name.slice(0, 31) + '…' : name} · ${kb(blob.size)}`));
+  if (!sample) done.push({ name, blob });
+  all.hidden = done.length < 2;
+}
+
+function showError(c, e, fileName) {
+  c.cov.textContent = '!';
+  c.by.textContent = 'Not converted';
+  c.meta.appendChild(el('p', 'err', e && e.name === 'ConvertError' ? e.message : 'Could not convert this file: ' + ((e && e.message) || 'unknown error') + '.'));
+  c.act.textContent = '';
+}
+
+let sampleLi = null, queue = Promise.resolve();
+function addFiles(files) {
+  files = [...files]; if (!files.length) return;
+  if (sampleLi) { sampleLi.remove(); sampleLi = null; }
+  count.textContent = 'Converted books';
+  for (const f of files) {
+    const c = card(f.name, false);
+    list.prepend(c.li);
+    queue = queue.then(async () => {
+      await new Promise(r => setTimeout(r, 30));
+      try { const r = await Mobi2Epub.convert(await f.arrayBuffer(), { legacy: legacy.checked }); showResult(c, r, f.name, false); }
+      catch (e) { showError(c, e, f.name); }
+    });
+  }
+  queue.then(() => { msg.textContent = done.length ? `${plural(done.length, 'book')} ready.` : ''; });
+}
+
+$('#pick').addEventListener('click', () => input.click());
+input.addEventListener('change', () => { addFiles(input.files); input.value = ''; });
+let depth = 0;
+window.addEventListener('dragenter', e => { e.preventDefault(); depth++; drop.classList.add('over'); });
+window.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; drop.classList.remove('over'); } });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => { e.preventDefault(); depth = 0; drop.classList.remove('over'); addFiles(e.dataTransfer.files); });
+all.addEventListener('click', async () => {
+  all.disabled = true;
+  try {
+    const used = new Set(), files = done.map(d => { let n = d.name, k = 2; while (used.has(n)) n = d.name.replace(/\.epub$/, ` (${k++}).epub`); used.add(n); return { n, b: d.blob }; });
+    const parts = await Promise.all(files.map(async f => ({ name: f.n, data: new Uint8Array(await f.b.arrayBuffer()), store: true })));
+    await save('converted-epubs.zip', new Blob([await Mobi2Epub.zip(parts)], { type: 'application/zip' }));
+  } finally { all.disabled = false; }
+});
+
+// convert the built-in sample so the page opens with a real result
+(async () => {
+  const c = card('sample-book.mobi', true); sampleLi = c.li; list.appendChild(c.li);
+  count.textContent = 'Example result';
+  try {
+    const bin = atob(SAMPLE_B64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    showResult(c, await Mobi2Epub.convert(u), 'sample-book.mobi', true);
+  } catch (e) { showError(c, e, 'sample-book.mobi'); }
+})();
+}
+</script>
+</body>
+</html>

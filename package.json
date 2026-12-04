@@ -1,0 +1,12 @@
+{
+  "name": "mobi-to-epub",
+  "version": "1.0.0",
+  "description": "Convert Kindle MOBI / AZW3 / AZW / PRC books to EPUB without changing their content. Runs in the browser; a Node CLI is included.",
+  "license": "GPL-3.0-or-later",
+  "repository": "github:yujingliu923/mobi-to-epub",
+  "main": "src/mobi2epub.js",
+  "bin": { "mobi-to-epub": "cli/convert.js" },
+  "scripts": { "build": "python3 build.py" },
+  "dependencies": { "jsdom": "^24.0.0" },
+  "keywords": ["mobi", "azw3", "kf8", "epub", "kindle", "ebook", "converter"]
+}
